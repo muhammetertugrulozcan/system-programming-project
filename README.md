@@ -64,3 +64,46 @@ The project is currently in the initial development phase.
 ## License
 
 This project is licensed under the MIT License.
+
+## PostgreSQL Infrastructure
+
+The PostgreSQL infrastructure is managed through Bash scripts
+without using Docker Compose.
+
+### Infrastructure Components
+
+- PostgreSQL official Docker image
+- Private bridge network: sis-network
+- Persistent named volume: sis-db-data
+- Database container: sis-postgres
+- Environment-based configuration
+- Database readiness check using pg_isready
+
+### Starting the Database
+
+Create the local environment configuration:
+
+    cp .env.example .env
+
+Replace the default password in the .env file with a secure password.
+
+Start the PostgreSQL infrastructure:
+
+    ./scripts/start.sh
+
+Check database readiness:
+
+    docker exec sis-postgres pg_isready -U sis_user -d sis_db
+
+### Validation Results
+
+- PostgreSQL container startup: Passed
+- Network creation: Passed
+- Volume configuration: Passed
+- SQL connection test: Passed
+- Repeated startup execution: Passed
+- Container and network recreation: Passed
+- ShellCheck validation: Passed
+
+The C++ application container integration and remaining
+orchestration scripts are planned for the next development stage.
