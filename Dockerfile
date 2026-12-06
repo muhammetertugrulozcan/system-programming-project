@@ -1,17 +1,24 @@
 FROM ubuntu:24.04
 
-# Install development dependencies
-RUN apt-get update && apt-get install -y \
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Install build and PostgreSQL C++ client dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     cmake \
     libpqxx-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Set application working directory
 WORKDIR /app
 
-# Copy project files
-COPY . .
+# Copy build configuration and source files
+COPY CMakeLists.txt ./
+COPY include ./include
+COPY src ./src
 
-# Temporary command for initial setup
-CMD ["/bin/bash"]
+# Build the C++ application
+RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && \
+    cmake --build build --parallel
+
+# Run the compiled application
+CMD ["./build/sis_app"]
