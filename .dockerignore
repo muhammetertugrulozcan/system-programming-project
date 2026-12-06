@@ -1,0 +1,9 @@
+.git
+.gitignore
+.env
+.env.example
+build/
+docs/
+scripts/
+README.md
+LICENSE
