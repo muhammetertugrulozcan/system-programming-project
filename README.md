@@ -126,3 +126,20 @@ scripts and Docker CLI commands (without Docker Compose).
 - Repeated (idempotent) `./scripts/stop.sh` execution: Passed
 - `./scripts/status.sh` running and offline checks: Passed
 - Clean container and network recreation with volume preservation: Passed
+
+## Docker Hub Image
+
+The application Docker image is published publicly on Docker Hub:
+
+- Repository: https://hub.docker.com/r/muhammetertugrulozcan1/sis-project-app
+- Tags: `v0.1`, `latest`
+
+Pull the image:
+
+    docker pull muhammetertugrulozcan1/sis-project-app:latest
+
+### Data Persistence and Infrastructure Validation
+
+- Named volume (`sis-db-data`) persistence across PostgreSQL container removal and recreation: Passed
+- C++ container (`sis-app`) to PostgreSQL (`sis-postgres`) connectivity over private `sis-network`: Passed
+- Docker Hub image publication (`v0.1` and `latest`): Passed
