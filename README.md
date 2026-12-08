@@ -107,3 +107,22 @@ Check database readiness:
 
 The C++ application container integration and remaining
 orchestration scripts are planned for the next development stage.
+
+## Bash Orchestration Scripts
+
+All container lifecycle operations are automated using pure Bash
+scripts and Docker CLI commands (without Docker Compose).
+
+### Available Scripts
+
+- `./scripts/start.sh` — Ensures the private network (`sis-network`) and persistent volume (`sis-db-data`) exist, starts or creates `sis-postgres`, waits for `pg_isready`, builds `sis-project-app` if missing (or with `--build`), and runs the C++ application container (`sis-app`).
+- `./scripts/stop.sh` — Stops running application and database containers cleanly while preserving the persistent volume.
+- `./scripts/status.sh` — Displays live status for the Docker network, persistent volume, application image, containers, and PostgreSQL health.
+
+### Orchestration Validation Results
+
+- ShellCheck validation (`start.sh`, `stop.sh`, `status.sh`): Passed (exit code 0)
+- Repeated (idempotent) `./scripts/start.sh` execution: Passed
+- Repeated (idempotent) `./scripts/stop.sh` execution: Passed
+- `./scripts/status.sh` running and offline checks: Passed
+- Clean container and network recreation with volume preservation: Passed
