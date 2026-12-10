@@ -11,10 +11,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 
-# Copy build configuration and source files
+# Copy build configuration, SQL schema, and source files
 COPY CMakeLists.txt ./
 COPY include ./include
 COPY src ./src
+COPY sql ./sql
 
 # Build the C++ application
 RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && \
