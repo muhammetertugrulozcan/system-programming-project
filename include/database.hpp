@@ -1,9 +1,13 @@
 #ifndef SIS_DATABASE_HPP
 #define SIS_DATABASE_HPP
 
+#include "student.hpp"
+
 #include <memory>
+#include <optional>
 #include <pqxx/pqxx>
 #include <string>
+#include <vector>
 
 namespace sis {
 
@@ -31,6 +35,14 @@ public:
     std::string server_version();
     void initialize_schema(const std::string& sql_file_path = "sql/init.sql");
     int student_count();
+
+    // CRUD operations (transactional & parameterized)
+    Student create_student(const Student& student);
+    std::vector<Student> list_students();
+    std::optional<Student> find_student_by_number(const std::string& student_number);
+    std::vector<Student> search_students(const std::string& query);
+    bool update_student(const std::string& student_number, const Student& updated);
+    bool delete_student(const std::string& student_number);
 
     pqxx::connection& raw_connection();
 
