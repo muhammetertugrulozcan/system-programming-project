@@ -24,3 +24,18 @@ add_executable(sis_app
 
 target_link_libraries(sis_app PRIVATE sis_core)
 target_compile_options(sis_app PRIVATE -Wall -Wextra -Wpedantic)
+
+# Testing configuration
+include(CTest)
+
+if(BUILD_TESTING)
+    add_executable(test_student
+        tests/test_student.cpp
+    )
+
+    target_link_libraries(test_student PRIVATE sis_core)
+    target_compile_options(test_student PRIVATE -Wall -Wextra -Wpedantic)
+
+    add_test(NAME student_unit_tests COMMAND test_student)
+    set_tests_properties(student_unit_tests PROPERTIES LABELS "unit")
+endif()
