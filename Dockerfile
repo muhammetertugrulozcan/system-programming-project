@@ -11,15 +11,22 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 
-# Copy build configuration, SQL schema, and source files
+# Build configuration
+ARG BUILD_TESTING=OFF
+ARG ENABLE_INTEGRATION_TESTS=OFF
+
+# Copy project files
 COPY CMakeLists.txt ./
 COPY include ./include
 COPY src ./src
 COPY sql ./sql
+COPY tests ./tests
 
-# Build the C++ application
-RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && \
-    cmake --build build --parallel
+# Build application and optional tests
+RUN cmake -S . -B build \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DBUILD_TESTING=${BUILD_TESTING} \
+    -DENABLE_INTEGRATION_TESTS=${ENABLE_INTEGRATION_TESTS} \
+    && cmake --build build --parallel 2
 
-# Run the compiled application
 CMD ["./build/sis_app"]

@@ -39,3 +39,37 @@ if(BUILD_TESTING)
     add_test(NAME student_unit_tests COMMAND test_student)
     set_tests_properties(student_unit_tests PROPERTIES LABELS "unit")
 endif()
+
+# PostgreSQL integration testing
+option(ENABLE_INTEGRATION_TESTS
+    "Enable PostgreSQL integration tests" OFF)
+
+if(BUILD_TESTING AND ENABLE_INTEGRATION_TESTS)
+    add_executable(test_database
+        tests/test_database.cpp
+    )
+
+    target_link_libraries(test_database PRIVATE sis_core)
+    target_compile_options(test_database PRIVATE -Wall -Wextra -Wpedantic)
+
+    add_test(NAME database_integration_tests COMMAND test_database)
+
+    set_tests_properties(database_integration_tests PROPERTIES
+        LABELS "integration"
+        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+        TIMEOUT 60
+    )
+endif()
+
+# Logger unit testing
+if(BUILD_TESTING)
+    add_executable(test_logger
+        tests/test_logger.cpp
+    )
+
+    target_link_libraries(test_logger PRIVATE sis_core)
+    target_compile_options(test_logger PRIVATE -Wall -Wextra -Wpedantic)
+
+    add_test(NAME logger_unit_tests COMMAND test_logger)
+    set_tests_properties(logger_unit_tests PROPERTIES LABELS "unit")
+endif()
