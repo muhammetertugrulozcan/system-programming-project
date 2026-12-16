@@ -1,0 +1,124 @@
+name: Student Information System CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shellcheck:
+    name: Bash Script Validation
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install ShellCheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+
+      - name: Validate Bash syntax
+        run: |
+          for script in scripts/*.sh; do
+            bash -n "$script"
+          done
+
+      - name: Run ShellCheck
+        run: shellcheck scripts/*.sh
+
+  build-and-test:
+    name: C++ Build and Automated Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build application and test executables
+        run: |
+          docker build \
+            --build-arg BUILD_TESTING=ON \
+            --build-arg ENABLE_INTEGRATION_TESTS=ON \
+            -t sis-project-ci-test .
+
+      - name: Run unit tests
+        run: |
+          docker run --rm sis-project-ci-test \
+            ctest --test-dir build \
+            -L unit --output-on-failure --no-tests=error -V
+
+      - name: Create isolated PostgreSQL environment
+        run: |
+          docker network create sis-ci-network
+
+          docker run -d \
+            --name sis-ci-postgres \
+            --network sis-ci-network \
+            -e POSTGRES_DB=sis_test_db \
+            -e POSTGRES_USER=sis_test_user \
+            -e POSTGRES_PASSWORD=sis_test_password \
+            postgres:latest
+
+      - name: Wait for PostgreSQL readiness
+        run: |
+          for attempt in $(seq 1 30); do
+            if docker exec sis-ci-postgres pg_isready \
+              -h 127.0.0.1 \
+              -U sis_test_user \
+              -d sis_test_db; then
+              echo "PostgreSQL is ready."
+              exit 0
+            fi
+
+            echo "Waiting for PostgreSQL ($attempt/30)..."
+            sleep 2
+          done
+
+          docker logs sis-ci-postgres
+          exit 1
+
+      - name: Run PostgreSQL integration tests
+        run: |
+          docker run --rm \
+            --network sis-ci-network \
+            -e DB_HOST=sis-ci-postgres \
+            -e DB_PORT=5432 \
+            -e POSTGRES_DB=sis_test_db \
+            -e POSTGRES_USER=sis_test_user \
+            -e POSTGRES_PASSWORD=sis_test_password \
+            sis-project-ci-test \
+            ctest --test-dir build \
+            -L integration --output-on-failure --no-tests=error -V
+
+      - name: Cleanup test environment
+        if: always()
+        run: |
+          docker rm -fv sis-ci-postgres || true
+          docker network rm sis-ci-network || true
+
+  docker-build:
+    name: Production Docker Image Build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build production image
+        run: |
+          docker build \
+            --build-arg BUILD_TESTING=OFF \
+            --build-arg ENABLE_INTEGRATION_TESTS=OFF \
+            -t sis-project-app:ci .
+
+      - name: Verify production image
+        run: docker image inspect sis-project-app:ci
