@@ -33,8 +33,12 @@ stop_and_remove_container() {
             echo "Stopped container: $name"
         fi
 
-        docker rm "$name" >/dev/null
-        echo "Removed container: $name"
+        if docker container inspect "$name" >/dev/null 2>&1; then
+            docker rm "$name" >/dev/null
+            echo "Removed container: $name"
+        else
+            echo "Container automatically removed: $name"
+        fi
     else
         echo "Container already absent: $name"
     fi
