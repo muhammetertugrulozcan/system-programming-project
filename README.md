@@ -1,145 +1,290 @@
-
 # Student Information System
+
+![CI](https://github.com/muhammetertugrulozcan/system-programming-project/actions/workflows/ci.yml/badge.svg)
 
 ## Project Overview
 
-This project is an individual term project for the
-System Programming course.
+Student Information System is an individual term project
+developed for the System Programming course.
 
-The aim is to develop a command-line Student Information
-System using C++, PostgreSQL, Docker and Bash scripting.
+It is a C++17 command-line application that manages student
+records in a PostgreSQL database. The application and database
+run in separate Docker containers managed through Bash scripts.
 
-## Project Objectives
+Docker Compose is not used.
 
-- Add, list, update and delete student records.
-- Manage database connections and transactions.
-- Run application and database containers using Docker.
-- Automate container management with Bash scripts.
-- Implement testing and continuous integration.
+## Features
+
+- Add, list, search, update and delete student records.
+- PostgreSQL connectivity through libpqxx.
+- Parameterized SQL queries.
+- Transaction management with commit and rollback.
+- Input validation and exception handling.
+- Timestamped application logging.
+- Persistent database storage.
+- Idempotent Docker orchestration.
+- Automated unit and integration tests.
+- GitHub Actions continuous integration.
+- Versioned Docker Hub image publication.
 
 ## Technologies
 
 - Ubuntu Linux
-- C++
+- C++17
 - PostgreSQL
 - libpqxx
 - Docker
 - Bash
-- CMake
+- CMake and CTest
 - Git and GitHub
 - GitHub Actions
 
-## Planned System Architecture
+## System Architecture
 
-The system will consist of two Docker containers:
+    User / Terminal
+           |
+       Bash Scripts
+           |
+    C++ Application Container (sis-app)
+           |
+    Private Docker Bridge Network (sis-network)
+           |
+    PostgreSQL Container (sis-postgres)
+           |
+    Persistent Named Volume (sis-db-data)
 
-- Application Container: C++ CLI application.
-- Database Container: PostgreSQL database.
+The application communicates with PostgreSQL through a private
+Docker bridge network. PostgreSQL data is stored in a named
+volume and survives container removal and recreation.
 
-Both containers will communicate through a private
-Docker network. Database data will be stored in a
-persistent Docker volume.
+Database credentials and Docker resource names are configured
+through a local .env file.
 
 ## Project Structure
 
-- src/ - C++ source files
-- include/ - Header files
-- scripts/ - Bash scripts
-- tests/ - Unit and integration tests
-- docs/ - Additional documentation
+    system-programming-project/
+    |-- .github/workflows/ci.yml
+    |-- include/
+    |   |-- database.hpp
+    |   |-- logger.hpp
+    |   `-- student.hpp
+    |-- src/
+    |   |-- database.cpp
+    |   |-- logger.cpp
+    |   |-- main.cpp
+    |   `-- student.cpp
+    |-- scripts/
+    |   |-- start.sh
+    |   |-- stop.sh
+    |   |-- reset.sh
+    |   |-- status.sh
+    |   `-- push.sh
+    |-- sql/init.sql
+    |-- tests/
+    |   |-- test_database.cpp
+    |   |-- test_logger.cpp
+    |   `-- test_student.cpp
+    |-- docs/
+    |-- .env.example
+    |-- .dockerignore
+    |-- .gitignore
+    |-- CMakeLists.txt
+    |-- Dockerfile
+    |-- INSTALL.md
+    |-- MANUAL.md
+    |-- LICENSE
+    `-- README.md
+
+## Quick Start
+
+Clone the repository:
+
+    git clone https://github.com/muhammetertugrulozcan/system-programming-project.git
+    cd system-programming-project
+
+Create the local configuration:
+
+    cp .env.example .env
+    chmod 600 .env
+    nano .env
+
+Replace the default PostgreSQL password before the first startup.
+
+Build and start the application:
+
+    ./scripts/start.sh --build
+
+Check system status:
+
+    ./scripts/status.sh
+
+Stop the system:
+
+    ./scripts/stop.sh
+
+For detailed installation instructions, see [INSTALL.md](INSTALL.md).
+
+## Application Menu
+
+    === Student Information System ===
+    1. Add Student
+    2. List All Students
+    3. Search Students
+    4. Update Student
+    5. Delete Student
+    0. Exit
+
+Student records contain:
+
+- Automatically generated database ID
+- Unique student number
+- First name
+- Last name
+- Unique email address
+- Department
+- Enrollment year (1950-2100)
+- GPA (0.00-4.00)
+
+For detailed usage instructions, see [MANUAL.md](MANUAL.md).
+
+## Bash Orchestration
+
+| Script | Description |
+| --- | --- |
+| start.sh | Creates required resources, waits for PostgreSQL and runs the application |
+| stop.sh | Stops and removes containers and network while preserving the database volume |
+| reset.sh | Removes containers, network and persistent database volume |
+| status.sh | Displays Docker resources and PostgreSQL readiness |
+| push.sh | Builds, tags and publishes the application image |
+
+Additional commands:
+
+    ./scripts/start.sh --check
+    ./scripts/start.sh --build
+    ./scripts/reset.sh
+    ./scripts/push.sh v1.0
+
+WARNING: reset.sh permanently deletes stored student records.
+Use stop.sh for normal shutdown.
+
+## Database and Transaction Management
+
+The database schema is initialized automatically from sql/init.sql.
+
+The database layer uses libpqxx and parameterized SQL operations.
+Transactions protect database consistency and support rollback
+when operations fail.
+
+Database constraints enforce unique student numbers and email
+addresses, required fields, valid enrollment years and GPA ranges.
+
+## Testing
+
+The automated test suite contains three CTest suites.
+
+| Test Category | Successful Checks |
+| --- | ---: |
+| Student validation | 53 |
+| Logger | 8 |
+| PostgreSQL integration | 44 |
+| Total | 105 |
+
+All 105 checks passed in the Ubuntu 24.04 Docker environment.
+
+Integration tests cover CRUD operations and transaction rollback.
+
+Bash orchestration validation also confirmed:
+
+- Repeated startup without errors.
+- Repeated stop without errors.
+- Repeated reset without errors.
+- Database persistence after container recreation.
+- PostgreSQL readiness checks.
+- Successful ShellCheck validation for all five scripts.
+
+Run ShellCheck:
+
+    shellcheck scripts/*.sh
+
+Detailed test execution instructions are provided in INSTALL.md.
+
+## Continuous Integration
+
+GitHub Actions automatically runs on pushes and pull requests
+targeting main and develop.
+
+The workflow includes:
+
+1. Bash syntax validation and ShellCheck.
+2. C++ compilation and automated unit/integration tests.
+3. Production Docker image build verification.
+
+The integration tests use an isolated PostgreSQL database.
+
+All three CI jobs passed in Pull Request #29.
+
+## Docker Hub
+
+Public application image repository:
+
+https://hub.docker.com/r/muhammetertugrulozcan1/sis-project-app
+
+Initial published version: v0.1.
+
+Final release target: v1.0 and latest.
+
+The final release image is published using:
+
+    ./scripts/push.sh v1.0
+
+## Known Limitations
+
+Native PostgreSQL integration testing on Ubuntu 26.04 with
+libpqxx 7.10.0 has encountered a shutdown-related issue.
+
+The supported and validated execution environment is the
+Ubuntu 24.04 Docker application image.
+
+All three CTest suites pass inside Docker.
+
+The application uses an interactive terminal menu rather than
+separate CRUD command-line subcommands.
+
+## Project Management
+
+Development follows a Git Flow-like branch strategy:
+
+- main: stable releases
+- develop: integrated development
+- feature/*: individual development tasks
+
+Changes are integrated through Pull Requests with self-review
+checklists.
+
+GitHub Issues, milestones, Projects and Wiki are used to track
+development progress and technical decisions.
 
 ## Development Roadmap
 
-- Week 1: Project setup and planning.
-- Week 2: Docker and Bash orchestration.
-- Week 3: C++ development, testing and documentation.
+- Week 1: Environment setup and project planning.
+- Week 2: Docker infrastructure and Bash orchestration.
+- Week 3: C++ development, testing, CI and final documentation.
 
-## Current Status
+## References
 
-The development environment and initial repository
-structure have been prepared.
+- Docker documentation: https://docs.docker.com/
+- PostgreSQL documentation: https://www.postgresql.org/docs/
+- libpqxx: https://github.com/jtv/libpqxx
+- CMake documentation: https://cmake.org/documentation/
+- GitHub Actions documentation: https://docs.github.com/en/actions
 
-The project is currently in the initial development phase.
+## Author
+
+Muhammet Ertugrul Ozcan
+
+Individual System Programming Term Project, 2026.
 
 ## License
 
 This project is licensed under the MIT License.
-
-## PostgreSQL Infrastructure
-
-The PostgreSQL infrastructure is managed through Bash scripts
-without using Docker Compose.
-
-### Infrastructure Components
-
-- PostgreSQL official Docker image
-- Private bridge network: sis-network
-- Persistent named volume: sis-db-data
-- Database container: sis-postgres
-- Environment-based configuration
-- Database readiness check using pg_isready
-
-### Starting the Database
-
-Create the local environment configuration:
-
-    cp .env.example .env
-
-Replace the default password in the .env file with a secure password.
-
-Start the PostgreSQL infrastructure:
-
-    ./scripts/start.sh
-
-Check database readiness:
-
-    docker exec sis-postgres pg_isready -U sis_user -d sis_db
-
-### Validation Results
-
-- PostgreSQL container startup: Passed
-- Network creation: Passed
-- Volume configuration: Passed
-- SQL connection test: Passed
-- Repeated startup execution: Passed
-- Container and network recreation: Passed
-- ShellCheck validation: Passed
-
-The C++ application container integration and remaining
-orchestration scripts are planned for the next development stage.
-
-## Bash Orchestration Scripts
-
-All container lifecycle operations are automated using pure Bash
-scripts and Docker CLI commands (without Docker Compose).
-
-### Available Scripts
-
-- `./scripts/start.sh` — Ensures the private network (`sis-network`) and persistent volume (`sis-db-data`) exist, starts or creates `sis-postgres`, waits for `pg_isready`, builds `sis-project-app` if missing (or with `--build`), and runs the C++ application container (`sis-app`).
-- `./scripts/stop.sh` — Stops running application and database containers cleanly while preserving the persistent volume.
-- `./scripts/status.sh` — Displays live status for the Docker network, persistent volume, application image, containers, and PostgreSQL health.
-
-### Orchestration Validation Results
-
-- ShellCheck validation (`start.sh`, `stop.sh`, `status.sh`): Passed (exit code 0)
-- Repeated (idempotent) `./scripts/start.sh` execution: Passed
-- Repeated (idempotent) `./scripts/stop.sh` execution: Passed
-- `./scripts/status.sh` running and offline checks: Passed
-- Clean container and network recreation with volume preservation: Passed
-
-## Docker Hub Image
-
-The application Docker image is published publicly on Docker Hub:
-
-- Repository: https://hub.docker.com/r/muhammetertugrulozcan1/sis-project-app
-- Tags: `v0.1`, `latest`
-
-Pull the image:
-
-    docker pull muhammetertugrulozcan1/sis-project-app:latest
-
-### Data Persistence and Infrastructure Validation
-
-- Named volume (`sis-db-data`) persistence across PostgreSQL container removal and recreation: Passed
-- C++ container (`sis-app`) to PostgreSQL (`sis-postgres`) connectivity over private `sis-network`: Passed
-- Docker Hub image publication (`v0.1` and `latest`): Passed
+See LICENSE for details.
