@@ -15,23 +15,40 @@ fi
 # shellcheck source=/dev/null
 source .env
 
+: "${APP_CONTAINER:?Missing APP_CONTAINER}"
+: "${DB_CONTAINER:?Missing DB_CONTAINER}"
+: "${DOCKER_NETWORK:?Missing DOCKER_NETWORK}"
+: "${DOCKER_VOLUME:?Missing DOCKER_VOLUME}"
+
+docker info >/dev/null
+
 echo "Stopping Student Information System..."
 
-stop_container_if_running() {
-    local container_name="$1"
-    if docker container inspect "$container_name" >/dev/null 2>&1; then
-        if [[ "$(docker inspect -f '{{.State.Running}}' "$container_name")" == "true" ]]; then
-            echo "Stopping container: $container_name"
-            docker stop "$container_name" >/dev/null
-        else
-            echo "Container is already stopped: $container_name"
+stop_and_remove_container() {
+    local name="$1"
+
+    if docker container inspect "$name" >/dev/null 2>&1; then
+        if [[ "$(docker inspect -f '{{.State.Running}}' "$name")" == "true" ]]; then
+            docker stop "$name" >/dev/null
+            echo "Stopped container: $name"
         fi
+
+        docker rm "$name" >/dev/null
+        echo "Removed container: $name"
     else
-        echo "Container not found (already removed): $container_name"
+        echo "Container already absent: $name"
     fi
 }
 
-stop_container_if_running "$APP_CONTAINER"
-stop_container_if_running "$DB_CONTAINER"
+stop_and_remove_container "$APP_CONTAINER"
+stop_and_remove_container "$DB_CONTAINER"
 
-echo "Student Information System stopped cleanly. Persistent volume '$DOCKER_VOLUME' preserved."
+if docker network inspect "$DOCKER_NETWORK" >/dev/null 2>&1; then
+    docker network rm "$DOCKER_NETWORK" >/dev/null
+    echo "Removed network: $DOCKER_NETWORK"
+else
+    echo "Network already absent: $DOCKER_NETWORK"
+fi
+
+echo "System stopped successfully."
+echo "Persistent volume '$DOCKER_VOLUME' preserved."
