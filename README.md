@@ -231,7 +231,7 @@ https://hub.docker.com/r/muhammetertugrulozcan1/sis-project-app
 
 Initial published version: v0.1.
 
-Final release target: v1.0 and latest.
+Final release published: v1.0 and latest.
 
 The final release image is published using:
 
